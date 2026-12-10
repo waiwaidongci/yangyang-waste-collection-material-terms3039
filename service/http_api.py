@@ -84,6 +84,39 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 raise ServiceError(400, "invalid_limit", "Use one limit between 1 and 100") from exc
             return 200, {"events": app.recent_actions(limit)}
+        if target.path == "/v1/placement-bulletins" or target.path == "/v1/bulletins":
+            values = parse_qs(target.query, max_num_fields=4, keep_blank_values=True)
+            allowed = {"batch_id", "limit"}
+            if set(values) - allowed or any(len(values.get(key, [])) > 1 for key in allowed):
+                raise ServiceError(400, "invalid_query", "Use optional batch_id and one limit")
+            data = {}
+            if values.get("batch_id"):
+                data["batch_id"] = values["batch_id"][0]
+            if values.get("limit"):
+                try:
+                    data["limit"] = int(values["limit"][0])
+                except ValueError as exc:
+                    raise ServiceError(400, "invalid_limit", "Use one limit between 1 and 100") from exc
+            result, _ = app.dispatch("list-placement-bulletins", data)
+            return 200, result
+        for prefix, action, key in (
+            ("/v1/placement-bulletins/", "read-placement-bulletin", "report_id"),
+            ("/v1/bulletins/", "read-placement-bulletin", "report_id"),
+        ):
+            if target.path.startswith(prefix):
+                identifier = unquote(target.path[len(prefix):])
+                if not identifier or "/" in identifier or target.query:
+                    raise ServiceError(404, "not_found", "Unknown endpoint")
+                result, _ = app.dispatch(action, {key: identifier})
+                return 200, result
+        for prefix in ("/v1/placement-batches/", "/v1/batches/"):
+            suffix = "/composition"
+            if target.path.startswith(prefix) and target.path.endswith(suffix):
+                batch_id = unquote(target.path[len(prefix):-len(suffix)])
+                if not batch_id or "/" in batch_id or target.query:
+                    raise ServiceError(404, "not_found", "Unknown endpoint")
+                result, _ = app.dispatch("compose-placement-batch", {"batch_id": batch_id})
+                return 200, result
         raise ServiceError(404, "not_found", "Unknown endpoint")
 
     def post_route(self):

@@ -1,0 +1,201 @@
+[
+  {
+    "action": "stage-placement-roll",
+    "data": {
+      "roll_id": "demo-bulletin-roll",
+      "source": "布点公报演示台账（小型，形状与两千条基线一致）",
+      "points": [
+        {
+          "point_id": "demo-east-paper-a",
+          "district": "east-quay",
+          "container": "paper-sack",
+          "terms": ["纸袋叫法一", "纸袋叫法二", "纸袋叫法三"]
+        },
+        {
+          "point_id": "demo-east-plastic-a",
+          "district": "east-quay",
+          "container": "hard-plastics",
+          "terms": ["塑料桶叫法一", "塑料桶叫法二"]
+        },
+        {
+          "point_id": "demo-east-paper-solo",
+          "district": "east-quay",
+          "container": "paper-sack",
+          "terms": ["唯一纸袋叫法"]
+        },
+        {
+          "point_id": "demo-west-paper-a",
+          "district": "west-yard",
+          "container": "paper-sack",
+          "terms": ["西区纸袋甲", "西区纸袋乙"]
+        },
+        {
+          "point_id": "demo-old-paper-a",
+          "district": "old-town",
+          "container": "paper-sack",
+          "terms": ["老城纸袋甲"]
+        }
+      ]
+    },
+    "expect": {
+      "roll_id": "demo-bulletin-roll",
+      "point_count": 5,
+      "term_count": 9,
+      "accepted_terms": 9,
+      "replayed": false
+    }
+  },
+  {
+    "action": "issue-placement-bulletin",
+    "data": {
+      "report_id": "PB-DEMO-001",
+      "batch_id": "BATCH-DEMO-1"
+    },
+    "expect": {
+      "report_id": "PB-DEMO-001",
+      "batch_id": "BATCH-DEMO-1",
+      "period": 1,
+      "view": "exact",
+      "total_points": 5,
+      "total_terms": 9,
+      "region_counts": {"east-quay": 3, "old-town": 1, "west-yard": 1},
+      "container_counts": {"hard-plastics": 1, "paper-sack": 4}
+    }
+  },
+  {
+    "action": "read-placement-bulletin",
+    "data": {
+      "report_id": "PB-DEMO-001"
+    },
+    "expect": {
+      "report_id": "PB-DEMO-001",
+      "view": "exact",
+      "total_points": 5,
+      "region_counts": {"east-quay": 3, "old-town": 1, "west-yard": 1}
+    }
+  },
+  {
+    "action": "claim-placement-bulletin",
+    "data": {
+      "order_id": "demo-order-fleet",
+      "role": "fleet",
+      "batch_id": "BATCH-DEMO-1"
+    },
+    "expect": {
+      "order_id": "demo-order-fleet",
+      "role": "fleet",
+      "view": "fleet",
+      "batch_id": "BATCH-DEMO-1",
+      "region_counts": {"east-quay": 3, "old-town": 1, "west-yard": 1},
+      "order_replayed": false
+    }
+  },
+  {
+    "action": "claim-placement-bulletin",
+    "data": {
+      "order_id": "demo-order-proc",
+      "role": "procurement",
+      "batch_id": "BATCH-DEMO-1"
+    },
+    "expect": {
+      "order_id": "demo-order-proc",
+      "role": "procurement",
+      "view": "procurement",
+      "batch_id": "BATCH-DEMO-1",
+      "container_counts": {"hard-plastics": 1, "paper-sack": 4},
+      "order_replayed": false
+    }
+  },
+  {
+    "action": "compose-placement-batch",
+    "data": {
+      "batch_id": "BATCH-DEMO-1"
+    },
+    "expect": {
+      "batch_id": "BATCH-DEMO-1",
+      "report_count": 3,
+      "composition_holds": true,
+      "east_paper_possible": [0, 1, 2, 3, 4]
+    }
+  },
+  {
+    "action": "claim-placement-bulletin",
+    "data": {
+      "order_id": "demo-order-fleet",
+      "role": "fleet",
+      "batch_id": "BATCH-DEMO-1"
+    },
+    "expect": {
+      "order_id": "demo-order-fleet",
+      "report_id": "PB-000002",
+      "role": "fleet",
+      "order_replayed": true
+    }
+  },
+  {
+    "action": "withdraw-placement-term",
+    "data": {
+      "point_id": "demo-east-paper-solo"
+    },
+    "expect": {
+      "point_id": "demo-east-paper-solo",
+      "removed_count": 1,
+      "term_count": 0,
+      "status": "retired",
+      "delisted": true
+    }
+  },
+  {
+    "action": "issue-placement-bulletin",
+    "data": {
+      "report_id": "PB-DEMO-002",
+      "batch_id": "BATCH-DEMO-2"
+    },
+    "expect": {
+      "report_id": "PB-DEMO-002",
+      "batch_id": "BATCH-DEMO-2",
+      "period": 2,
+      "total_points": 4,
+      "total_terms": 8,
+      "region_counts": {"east-quay": 2, "old-town": 1, "west-yard": 1},
+      "container_counts": {"hard-plastics": 1, "paper-sack": 3}
+    }
+  },
+  {
+    "action": "read-placement-bulletin",
+    "data": {
+      "report_id": "PB-DEMO-001"
+    },
+    "expect": {
+      "report_id": "PB-DEMO-001",
+      "total_points": 5,
+      "total_terms": 9,
+      "region_counts": {"east-quay": 3, "old-town": 1, "west-yard": 1},
+      "container_counts": {"hard-plastics": 1, "paper-sack": 4}
+    }
+  },
+  {
+    "action": "read-placement-bulletin",
+    "data": {
+      "report_id": "PB-DEMO-002",
+      "view": "public"
+    },
+    "expect": {
+      "report_id": "PB-DEMO-002",
+      "view": "public",
+      "total_points": 4
+    }
+  },
+  {
+    "action": "compose-placement-batch",
+    "data": {
+      "batch_id": "BATCH-DEMO-2"
+    },
+    "expect": {
+      "batch_id": "BATCH-DEMO-2",
+      "report_count": 1,
+      "composition_holds": true,
+      "east_paper_possible": [0, 1, 2, 3, 4]
+    }
+  }
+]

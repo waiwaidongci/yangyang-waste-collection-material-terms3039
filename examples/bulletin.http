@@ -1,0 +1,79 @@
+@base = http://127.0.0.1:19803
+
+# 布点公报 HTTP 样例。完整两千条基线用：
+#   curl -X POST {{base}}/v1/actions/stage-placement-roll \
+#     -H 'Content-Type: application/json' --data-binary @fixtures/placement-roll.json
+
+### 1. 导入小型布点台账（形状与 fixtures/placement-roll.json 一致）
+POST {{base}}/v1/actions/stage-placement-roll
+Content-Type: application/json
+
+{
+  "roll_id": "http-bulletin-demo",
+  "source": "布点公报 HTTP 样例",
+  "points": [
+    {"point_id": "east-paper-1", "district": "东区", "container": "纸袋",
+     "terms": ["纸袋叫法一", "纸袋叫法二"]},
+    {"point_id": "east-plastic-1", "district": "east-quay", "container": "hard-plastics",
+     "terms": ["塑料桶叫法"]},
+    {"point_id": "west-paper-1", "district": "west-yard", "container": "paper-sack",
+     "terms": ["西区纸兜"]}
+  ]
+}
+
+### 2. 内勤出报：拿到报号，响应含全套确数与 [0,4] 区间公报
+POST {{base}}/v1/actions/issue-placement-bulletin
+Content-Type: application/json
+
+{
+  "report_id": "PB-HTTP-DEMO-1",
+  "batch_id": "BATCH-HTTP-01"
+}
+
+### 3. 内勤凭报号回读精确矩阵
+POST {{base}}/v1/actions/read-placement-bulletin
+Content-Type: application/json
+
+{ "report_id": "PB-HTTP-DEMO-1" }
+
+### 4. 车队并发领报（各区点数，全套确数）
+POST {{base}}/v1/actions/claim-placement-bulletin
+Content-Type: application/json
+Idempotency-Key: fleet-claim-001
+
+{ "order_id": "order-fleet-1", "role": "fleet", "batch_id": "BATCH-HTTP-01" }
+
+### 5. 采购并发领报（各容器点数，全套确数）
+POST {{base}}/v1/actions/claim-placement-bulletin
+Content-Type: application/json
+Idempotency-Key: procurement-claim-001
+
+{ "order_id": "order-proc-1", "role": "procurement", "batch_id": "BATCH-HTTP-01" }
+
+### 6. 同单重试：同一 Idempotency-Key / order_id，返回同一报号与数字
+POST {{base}}/v1/actions/claim-placement-bulletin
+Content-Type: application/json
+Idempotency-Key: fleet-claim-001
+
+{ "order_id": "order-fleet-1", "role": "fleet", "batch_id": "BATCH-HTTP-01" }
+
+### 7. 撤掉一个点的最后一个叫法（下期除名）
+POST {{base}}/v1/actions/withdraw-placement-term
+Content-Type: application/json
+
+{ "point_id": "east-plastic-1" }
+
+### 8. 同批合拢：东区纸袋 0..4 仍个个可能
+POST {{base}}/v1/actions/compose-placement-batch
+Content-Type: application/json
+
+{ "batch_id": "BATCH-HTTP-01" }
+
+### 9. REST 只读路由：按报号取公报 / 批次合拢 / 列表
+GET {{base}}/v1/placement-bulletins/PB-HTTP-DEMO-1
+
+###
+GET {{base}}/v1/placement-batches/BATCH-HTTP-01/composition
+
+###
+GET {{base}}/v1/placement-bulletins?batch_id=BATCH-HTTP-01&limit=25
